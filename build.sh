@@ -36,8 +36,21 @@ tar -xf "${SRC}.tar.xz" "${SRC}/drivers/input/joystick/xpad.c"
 # 3. Apply the patch
 PATCHDIR="$(cd "$(dirname "$0")" && pwd)"
 echo "==> Applying patch ..."
-patch -p1 --batch -s -d "$SRC" < "$PATCHDIR/xpad-disable-big-motor.patch" \
-    || { echo "ERROR: patch failed"; exit 1; }
+if ! patch -p1 --batch -s -d "$SRC" < "$PATCHDIR/xpad-disable-big-motor.patch"; then
+    echo "==> Context mismatch for this kernel, injecting directly ..."
+    XFILE="$SRC/drivers/input/joystick/xpad.c"
+    grep -q "strong = effect->u.rumble.strong_magnitude;" "$XFILE" \
+        || { echo "ERROR: cannot locate rumble code in $XFILE"; exit 1; }
+    awk '{
+        print;
+        if ($0 ~ /weak = effect->u.rumble.weak_magnitude;/) {
+            print "\t/* Patch: big (strong) motor wire is damaged - force it off to";
+            print "\t * prevent the controller crashing when both motors run together. */";
+            print "\tstrong = 0;";
+        }
+    }' "$XFILE" > "$XFILE.tmp" && mv "$XFILE.tmp" "$XFILE"
+    echo "==> Injected directly"
+fi
 
 # 4. Build the module
 echo "==> Building xpad.ko ..."

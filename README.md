@@ -41,6 +41,11 @@ applies the patch, builds the module, and installs it (needs sudo). Then
 unplug/replug the controller in **Xbox mode** — the big motor is now dead,
 the small motor and all inputs still work.
 
+If the patch context doesn't match your kernel version, `build.sh` falls
+back to inserting `strong = 0;` directly after the weak-motor assignment in
+`xpad_play_effect()` — so it works on any kernel where that function has
+the same `strong`/`weak` variables (stable in the xpad driver for years).
+
 ## Revert
 
 ```bash
