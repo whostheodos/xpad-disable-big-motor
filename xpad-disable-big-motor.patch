@@ -1,0 +1,13 @@
+--- xpad.orig.c	2026-08-19 11:48:39.364000672 +0100
++++ mod/xpad.c	2026-08-19 11:32:21.058288296 +0100
+@@ -1538,6 +1538,10 @@
+ 	strong = effect->u.rumble.strong_magnitude;
+ 	weak = effect->u.rumble.weak_magnitude;
+ 
++	/* Patch: big (strong) motor wire is damaged - force it off to
++	 * prevent the controller crashing when both motors run together. */
++	strong = 0;
++
+ 	guard(spinlock_irqsave)(&xpad->odata_lock);
+ 
+ 	switch (xpad->xtype) {
